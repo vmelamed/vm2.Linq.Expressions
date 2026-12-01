@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.0.3 - 2026-12-01
+
+See prereleases below.
+
 ## v3.0.3-preview.8 - 2026-12-01
 
 ### Fixed
