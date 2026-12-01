@@ -1,5 +1,17 @@
 # Changelog
 
+## v3.0.3-preview.8 - 2026-12-01
+
+### Fixed
+
+- remove xUnit test collection attributes
+
+### Internal
+
+- diff-shared
+- update CLOUDE.md
+- diff-shared
+
 ## v3.0.3-preview.7 - 2026-10-25
 
 ### Fixed
