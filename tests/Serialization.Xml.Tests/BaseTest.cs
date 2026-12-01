@@ -3,7 +3,6 @@
 
 namespace vm2.Tests.Linq.Expressions.Serialization.Xml;
 
-[CollectionDefinition("XML")]
 public abstract class BaseTests(
         XmlTestsFixture fixture,
         ITestOutputHelper output) : TestBase(output), IClassFixture<XmlTestsFixture>

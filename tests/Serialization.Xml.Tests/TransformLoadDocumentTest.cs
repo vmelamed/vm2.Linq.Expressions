@@ -3,7 +3,7 @@
 
 namespace vm2.Tests.Linq.Expressions.Serialization.Xml;
 
-[CollectionDefinition("XML")]
+
 public class TransformLoadDocumentTest(XmlTestsFixture fixture, ITestOutputHelper output) : BaseTests(fixture, output)
 {
     protected override string XmlTestFilesPath => "";
@@ -51,10 +51,10 @@ public class TransformLoadDocumentTest(XmlTestsFixture fixture, ITestOutputHelpe
 
         switch (exceptionType)
         {
-             case null:
+            case null:
                 deserialize.Should().NotThrow().Which.Should().NotBeNull();
                 break;
-             case Type t when t == typeof(SchemaValidationErrorsException):
+            case Type t when t == typeof(SchemaValidationErrorsException):
                 deserialize.Should().Throw<SchemaValidationErrorsException>();
                 break;
             case Type t when t == typeof(AggregateException):
@@ -83,10 +83,10 @@ public class TransformLoadDocumentTest(XmlTestsFixture fixture, ITestOutputHelpe
 
         switch (exceptionType)
         {
-             case null:
+            case null:
                 (await deserialize.Should().NotThrowAsync()).Which.Should().NotBeNull();
                 break;
-             case Type t when t == typeof(SchemaValidationErrorsException):
+            case Type t when t == typeof(SchemaValidationErrorsException):
                 await deserialize.Should().ThrowAsync<SchemaValidationErrorsException>();
                 break;
             case Type t when t == typeof(AggregateException):
