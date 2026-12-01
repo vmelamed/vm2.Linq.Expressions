@@ -51,11 +51,11 @@
 
 ### Internal
 
-- promote to stable v3.0.2 [skip ci]
-- update changelog for v3.0.2 [skip ci]
-- update Copilot instructions header to reflect correct package name [skip ci]
-- enhance conventions for instance and extension methods [skip ci]
-- update conventions to include interface honesty and AI co-authorship guidelines [skip ci]
+- promote to stable v3.0.2
+- update changelog for v3.0.2
+- update Copilot instructions header to reflect correct package name
+- enhance conventions for instance and extension methods
+- update conventions to include interface honesty and AI co-authorship guidelines
 - enhance conventions for AI coding assistants and testing requirements
 - Update package dependencies in Serialization tests
 
@@ -67,12 +67,12 @@ See prereleases below.
 
 ### Fixed
 
-- update conventions for async handling and error management [skip ci]
+- update conventions for async handling and error management
 
 ### Internal
 
 - Bump the minor-and-patch group with 1 update
-- change `.github/copilot-instructions.md` to refer to both `CONVENTIONS.md` AND to `../CLAUDE.md` [skip ci]
+- change `.github/copilot-instructions.md` to refer to both `CONVENTIONS.md` AND to `../CLAUDE.md`
 - remove unnecessary `NotNullAttribute`-s
 - update project conventions and workflows
 - remove obsolete `COPILOT_INSTRUCTIONS.md` file reference
@@ -93,10 +93,10 @@ See prereleases below.
 
 ### Internal
 
-- promote to stable v3.0.1 [skip ci]
-- update changelog for v3.0.1 [skip ci]
+- promote to stable v3.0.1
+- update changelog for v3.0.1
 - update cache-pattern description for clarity
-- sync, no code changes [skip ci]
+- sync, no code changes
 - Bump the minor-and-patch group with 1 update
 - Bump the minor-and-patch group with 1 update
 
@@ -108,7 +108,7 @@ See prereleases below.
 
 ### Internal
 
-- changed comments and UI for clarity [skip ci]
+- changed comments and UI for clarity
 
 ## v3.0.1-preview.2 - 2026-06-11
 
@@ -121,8 +121,8 @@ See prereleases below.
 
 ### Internal
 
-- promote to stable v3.0.0 [skip ci]
-- update changelog for v3.0.0 [skip ci]
+- promote to stable v3.0.0
+- update changelog for v3.0.0
 - Bump the minor-and-patch group with 1 update
 - update vm2.TestUtilities to version 2.1.0
 - update vm2.TestUtilities to version 2.1.0 across all projects
@@ -135,7 +135,7 @@ See prereleases below.
 
 ### Added
 
-- add max generation collection thresholds to CI environment variables [skip ci]
+- add max generation collection thresholds to CI environment variables
 
 ### Fixed
 
@@ -150,7 +150,7 @@ See prereleases below.
 ### Internal
 
 - diff-shared changes
-- update changelog for v2.0.0 [skip ci]
+- update changelog for v2.0.0
 - add ExpressionTransformVisitorTests for stack operations and generic visit behavior
 - add new tests for JSON and XML serialization, including hash code round-trip and conversion edge cases
 - regenerated test data
@@ -205,7 +205,7 @@ See prereleases below.
 
 ### Added
 
-- add telemetry opt-out and first-time experience skip for .NET CLI [skip ci]
+- add telemetry opt-out and first-time experience skip for .NET CLI
 - add NSubstitute package references to test projects
 - add skip flags
 
@@ -213,14 +213,14 @@ See prereleases below.
 
 - commit prefix
 - change the dependabot's commit message prefix
-- description of skip-packages [skip ci]
+- description of skip-packages
 - correct wording in conventions for merge or copy action
 - improve wording in CI warning message and conventions documentation
 
 ### Internal
 
-- promote to stable v1.0.2 [skip ci]
-- update changelog for v1.0.2 [skip ci]
+- promote to stable v1.0.2
+- update changelog for v1.0.2
 - improve changelog formatting for clarity and consistency
 - address copilot comments
 - copy CONVENTIONS.md; cosmetic changes in the yaml
@@ -310,7 +310,7 @@ See prereleases below.
 - restore optional NEWTONSOFT_SCHEMA path and fix benchmark schema setup
 - Update package references and compile and run example expressions after round trip in toFromDoc.cs
 - Addressed GH Copilot review comments, e.g. Improve null handling in HashCodeVisitor and update Uri transformation in FromXmlDataTransform.Maps
-- the packaged projects [skip ci]
+- the packaged projects
 
 ### Internal
 

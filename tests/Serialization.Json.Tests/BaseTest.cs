@@ -3,7 +3,6 @@
 
 namespace vm2.Tests.Linq.Expressions.Serialization.Json;
 
-[CollectionDefinition("JSON")]
 public abstract class BaseTests(
         JsonTestsFixture fixture,
         ITestOutputHelper output) : TestBase(output), IClassFixture<JsonTestsFixture>

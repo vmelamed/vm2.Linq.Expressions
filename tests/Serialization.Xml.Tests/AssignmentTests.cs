@@ -3,7 +3,7 @@
 
 namespace vm2.Tests.Linq.Expressions.Serialization.Xml;
 
-[CollectionDefinition("XML")]
+
 public partial class AssignmentTests(XmlTestsFixture fixture, ITestOutputHelper output) : BaseTests(fixture, output)
 {
     protected override string XmlTestFilesPath => Path.Combine(_fixture.TestFilesPath, "Assignments");

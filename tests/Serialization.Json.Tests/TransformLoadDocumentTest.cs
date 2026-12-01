@@ -3,7 +3,7 @@
 
 namespace vm2.Tests.Linq.Expressions.Serialization.Json;
 
-[CollectionDefinition("JSON")]
+
 public class TransformLoadDocumentTest(JsonTestsFixture fixture, ITestOutputHelper output) : BaseTests(fixture, output)
 {
     protected override string JsonTestFilesPath => Path.Combine(_fixture.TestLoadPath);
@@ -56,18 +56,18 @@ public class TransformLoadDocumentTest(JsonTestsFixture fixture, ITestOutputHelp
         if (exceptionType is null)
             deserialize.Should().NotThrow().Which.Should().NotBeNull();
         else
-        if (exceptionType == typeof(SerializationException))
-            deserialize.Should().Throw<SerializationException>();
-        else
-        if (exceptionType == typeof(AggregateException))
-            deserialize.Should().Throw<AggregateException>();
-        else
-        if (exceptionType == typeof(InvalidOperationException))
-            deserialize.Should().Throw<InvalidOperationException>();
-        else
-        if (exceptionType == typeof(SchemaValidationErrorsException))
-            deserialize.Should().Throw<SchemaValidationErrorsException>();
-        else
-            Assert.Fail("Unexpected exception.");
+            if (exceptionType == typeof(SerializationException))
+                deserialize.Should().Throw<SerializationException>();
+            else
+                if (exceptionType == typeof(AggregateException))
+                    deserialize.Should().Throw<AggregateException>();
+                else
+                    if (exceptionType == typeof(InvalidOperationException))
+                        deserialize.Should().Throw<InvalidOperationException>();
+                    else
+                        if (exceptionType == typeof(SchemaValidationErrorsException))
+                            deserialize.Should().Throw<SchemaValidationErrorsException>();
+                        else
+                            Assert.Fail("Unexpected exception.");
     }
 }

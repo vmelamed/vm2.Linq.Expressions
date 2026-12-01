@@ -3,7 +3,7 @@
 
 namespace vm2.Tests.Linq.Expressions.Serialization.Json;
 
-[CollectionDefinition("JSON")]
+
 public class HashCodeRoundTripTests(JsonTestsFixture fixture, ITestOutputHelper output) : BaseTests(fixture, output)
 {
     protected override string JsonTestFilesPath => _fixture.TestFilesPath;

@@ -3,7 +3,7 @@
 
 namespace vm2.Tests.Linq.Expressions.Serialization.Json;
 
-[CollectionDefinition("JSON")]
+
 public partial class ChangeByOneTests(JsonTestsFixture fixture, ITestOutputHelper output) : BaseTests(fixture, output)
 {
     protected override string JsonTestFilesPath => Path.Combine(_fixture.TestFilesPath, "ChangeByOne");
