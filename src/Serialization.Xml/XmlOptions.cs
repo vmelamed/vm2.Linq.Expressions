@@ -91,8 +91,9 @@ public partial class XmlOptions : DocumentOptions
         {
             if (string.IsNullOrWhiteSpace(uri))
                 throw new ArgumentException("The input key-value pairs contain one or more pairs with null, empty, or whitespace URI key.", nameof(schemaUrisUrls));
-            if (!dictUriSchema.ContainsKey(uri)) // for now only load the schemas that are not present yet
-                dictUriSchema[uri] = LoadSchema(uri, url);
+
+            if (!dictUriSchema.ContainsKey(uri))
+                dictUriSchema[uri] = (append ? Schemas.Schemas().Cast<XmlSchema>().FirstOrDefault(s => s.TargetNamespace == uri) : null) ?? LoadSchema(uri, url);
         }
 
         // create the new schema set
