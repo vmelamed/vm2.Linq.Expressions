@@ -3,7 +3,10 @@
 
 namespace vm2.Tests.Linq.Expressions.Serialization.Xml;
 
+[CollectionDefinition(nameof(SchemaMutatingTests), DisableParallelization = true)]
+public class SchemaMutatingTests { }
 
+[Collection(nameof(SchemaMutatingTests))]
 public class TransformLoadDocumentTest(XmlTestsFixture fixture, ITestOutputHelper output) : BaseTests(fixture, output)
 {
     protected override string XmlTestFilesPath => "";
@@ -11,12 +14,12 @@ public class TransformLoadDocumentTest(XmlTestsFixture fixture, ITestOutputHelpe
     void ResetReloadSchemas(bool loadSchemas)
     {
         if (loadSchemas)
-            XmlOptions.SetSchemasLocations(
+            XmlOptions.ReplaceSchemas(
                 new Dictionary<string, string?> {
                     [XmlOptions.Ser] = Path.Combine(_fixture.SchemasPath, "Microsoft.Serialization.xsd"),
                     [XmlOptions.Dcs] = Path.Combine(_fixture.SchemasPath, "DataContract.xsd"),
                     [XmlOptions.Exs] = Path.Combine(_fixture.SchemasPath, "Linq.Expressions.Serialization.xsd"),
-                }, true);
+                });
         else
             XmlOptions.ResetSchemas();
     }

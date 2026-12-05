@@ -34,12 +34,12 @@ public partial class XmlTestsFixture : IDisposable, IAsyncDisposable
         TestLoadPath  = Path.Combine(TestFilesPath, "LoadTestData");
         SchemasPath   = Path.Combine(repoRoot, "src", "Serialization.Xml", "Schema");
 
-        XmlOptions.SetSchemasLocations(
+        XmlOptions.AddSchemas(
             new Dictionary<string, string?> {
                 [XmlOptions.Ser] = Path.Combine(SchemasPath, "Microsoft.Serialization.xsd"),
                 [XmlOptions.Dcs] = Path.Combine(SchemasPath, "DataContract.xsd"),
                 [XmlOptions.Exs] = Path.Combine(SchemasPath, "Linq.Expressions.Serialization.xsd"),
-            }, true);
+            });
 
         Options = new() {
             ByteOrderMark = true,

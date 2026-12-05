@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2025-2026 Val Melamed
 
+#if false
+
 namespace vm2.Linq.Expressions.Serialization.Extensions;
 
 /// <summary>
@@ -219,3 +221,5 @@ public sealed class UpgradeableReaderSync : IReaderWriterSync
         GC.SuppressFinalize(this);
     }
 }
+
+#endif
