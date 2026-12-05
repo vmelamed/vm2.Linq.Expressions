@@ -35,72 +35,124 @@ public partial class XmlOptions : DocumentOptions
     public const string Dcs = "http://schemas.datacontract.org/2004/07/System";
 
     /// <summary>
-    /// The schemas lock synchronizes the <see cref="Schemas"/> collection.
+    /// The schemas lock serializes the writers of <c>_schemas</c>; readers take no lock.
     /// </summary>
-    static readonly ReaderWriterLockSlim _schemasLock = new(LockRecursionPolicy.SupportsRecursion);
+    static readonly Lock _lock = new();
+    static volatile XmlSchemaSet _schemas = Compiled(new());
 
     /// <summary>
     /// Gets the schemas.
     /// </summary>
     /// <value>The schemas.</value>
-    static XmlSchemaSet Schemas { get; set; } = new();
+    static XmlSchemaSet Schemas => _schemas;
+
+    static XmlSchemaSet Compiled(XmlSchemaSet set) { set.Compile(); return set; }
+
+    static XmlSchema LoadSchema(
+        string schemaUri,
+        string? url)
+    {
+        // create the XML reader over the given URL or schema URI and read in the schema
+        using var reader = XmlReader.Create(url ?? schemaUri, new XmlReaderSettings() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+        var schema = XmlSchema.Read(reader, null)!; // With a null handler, Read throws on errors itself, so it never returns null.
+
+        // ensure that the schema's actual URI is the same as the one in the URL/URI
+        if (schema.TargetNamespace != schemaUri)
+            throw new XmlSchemaException($"The schema at '{url ?? schemaUri}' has target namespace '{schema.TargetNamespace}', expected '{schemaUri}'.");
+
+        return schema;
+    }
+
+    static void PublishSchema(XmlSchemaSet newSet)
+    {
+        Debug.Assert(_lock.IsHeldByCurrentThread, "Every write to _schemas MUST happen under _lock.");
+        _schemas = Compiled(newSet);
+    }
 
     /// <summary>
     /// Resets the schemas.
     /// </summary>
     public static void ResetSchemas()
     {
-        using var _ = _schemasLock.WriterLock();
+        lock (_lock)
+            PublishSchema(new());
+    }
 
-        Schemas = new();
+    static void UpdateSchemas(
+        IEnumerable<KeyValuePair<string, string?>> schemaUrisUrls,
+        bool append)
+    {
+        ArgumentNullException.ThrowIfNull(schemaUrisUrls);
+
+        var dictUriSchema = new Dictionary<string, XmlSchema>();
+
+        // read the schemas into a dictionary URI <=> schema
+        foreach (var (uri, url) in schemaUrisUrls)
+        {
+            if (string.IsNullOrWhiteSpace(uri))
+                throw new ArgumentException("The input key-value pairs contain one or more pairs with null, empty, or whitespace URI key.", nameof(schemaUrisUrls));
+            if (!dictUriSchema.ContainsKey(uri)) // for now only load the schemas that are not present yet
+                dictUriSchema[uri] = LoadSchema(uri, url);
+        }
+
+        // create the new schema set
+        var schemas = new XmlSchemaSet();
+
+        // serialize the writers: no other thread can publish between our copy and our publish
+        lock (_lock)
+        {
+            // add the entries of the current schema set to the new schema set
+            if (append)
+                schemas.Add(_schemas);
+
+            // add the schemas from the dictionary we've built above, if the identifying URI is not already there
+            foreach (var (uri, schema) in dictUriSchema)
+                if (!schemas.Contains(uri))
+                    schemas.Add(schema);
+
+            // replace the current schema set with the new schema set
+            PublishSchema(schemas);
+        }
     }
 
     /// <summary>
-    /// Sets the schemaUri path.
+    /// Adds the schema for the given target namespace. If a schema for that namespace is already present, the call does nothing.
     /// </summary>
     /// <param name="schemaUri">The schema identifier (most likely <see cref="Exs"/> which is not URL).</param>
     /// <param name="url">The location of the schema file.</param>
     [ExcludeFromCodeCoverage]
-    public static void SetSchemaLocation(
+    public static void AddSchema(
         string schemaUri,
         string? url)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(schemaUri);
 
-        using var _ = _schemasLock.WriterLock();
-
         if (Schemas.Contains(schemaUri))
             return;
 
-        using var reader = XmlReader.Create(url ?? schemaUri, new XmlReaderSettings() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-        Schemas.Add(schemaUri, reader);
+        IEnumerable<KeyValuePair<string, string?>> SchemaLocation()
+        {
+            yield return new(schemaUri, url);
+        }
+
+        UpdateSchemas(SchemaLocation(), true);
     }
 
     /// <summary>
-    /// Sets the schemaUri path.
+    /// Adds the schemas for the given target namespaces. If any of the schemas for its respective namespace is already present
+    /// or duplicated in the input, the call skips it.
     /// </summary>
     /// <param name="schemaUrisUrls">The schema URIs and their URLs.</param>
-    /// <param name="reset">if set to <c>true</c> the method will first reset the schema collection.</param>
-    public static void SetSchemasLocations(
-        IEnumerable<KeyValuePair<string, string?>> schemaUrisUrls,
-        bool reset = false)
-    {
-        ArgumentNullException.ThrowIfNull(schemaUrisUrls);
+    public static void AddSchemas(
+        IEnumerable<KeyValuePair<string, string?>> schemaUrisUrls) => UpdateSchemas(schemaUrisUrls, true);
 
-        using var _ = _schemasLock.WriterLock();
-
-        if (reset)
-            Schemas = new();
-
-        foreach (var (schemaUri, url) in schemaUrisUrls)
-        {
-            if (Schemas.Contains(schemaUri))
-                continue;
-
-            using var reader = XmlReader.Create(url ?? schemaUri, new XmlReaderSettings() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-            Schemas.Add(schemaUri, reader);
-        }
-    }
+    /// <summary>
+    /// Empties the existing schema set and adds the schemas for the given target namespaces. If any of the schemas for its
+    /// respective namespace is duplicated in the input, the call skips it.
+    /// </summary>
+    /// <param name="schemaUrisUrls">The schema URIs and their URLs.</param>
+    public static void ReplaceSchemas(
+        IEnumerable<KeyValuePair<string, string?>> schemaUrisUrls) => UpdateSchemas(schemaUrisUrls, false);
 
     /// <summary>
     /// Gets or sets the transformed document encoding.
@@ -156,15 +208,7 @@ public partial class XmlOptions : DocumentOptions
     /// Determines whether the expressions schemaUri <see cref="Exs"/> was added.
     /// </summary>
     [ExcludeFromCodeCoverage]
-    public override bool HasExpressionSchema
-    {
-        get
-        {
-            using var _ = _schemasLock.ReaderLock();
-
-            return Schemas.Contains(Exs);
-        }
-    }
+    public override bool HasExpressionSchema => Schemas.Contains(Exs);
 
     /// <summary>
     /// Validates the specified document against the schema.
@@ -178,8 +222,6 @@ public partial class XmlOptions : DocumentOptions
             return;
 
         List<XmlSchemaException> exceptions = [];
-
-        using var _ = _schemasLock.ReaderLock();
 
         document.Validate(Schemas, (_, e) => exceptions.Add(e.Exception));
 
@@ -202,16 +244,12 @@ public partial class XmlOptions : DocumentOptions
             return;
 
         var exceptions = new List<XmlSchemaException>();
-        XmlSchemaObject? schema = null;
+        var schemas = Schemas;
 
-        using var _ = _schemasLock.ReaderLock();
+        XmlSchemaObject schema = schemas.GlobalElements[new XmlQualifiedName(Vocabulary.Expression, Exs)]
+                                    ?? throw new SerializationException($"Could not find schema for element {new XmlQualifiedName(Vocabulary.Expression, Exs)}.");
 
-        schema = Schemas.GlobalElements[new XmlQualifiedName(Vocabulary.Expression, Exs)];
-
-        if (schema is null)
-            throw new SerializationException($"Could not find schema for element {new XmlQualifiedName(Vocabulary.Expression, Exs)}.");
-
-        element.Validate(schema, Schemas, (_, e) => exceptions.Add(e.Exception));
+        element.Validate(schema, schemas, (_, e) => exceptions.Add(e.Exception));
 
         if (exceptions.Count is not 0)
             throw new SchemaValidationErrorsException(

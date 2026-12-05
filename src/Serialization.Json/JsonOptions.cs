@@ -25,8 +25,6 @@ public partial class JsonOptions : DocumentOptions
 
     static readonly JsonStringEnumConverter _jsonStringEnumConverter = new();
 
-    readonly ReaderWriterLockSlim _syncSchema = new(LockRecursionPolicy.SupportsRecursion);
-
     /// <summary>
     /// Initializes a new instance of the <see cref="JsonOptions"/> class. The schema must be subsequently loaded with
     /// <see cref="LoadSchema(string)"/>.
@@ -49,15 +47,7 @@ public partial class JsonOptions : DocumentOptions
     /// Determines whether the expressions schemaUri <see cref="JsonOptions.Exs"/> was added.
     /// </summary>
     /// <returns><c>true</c> if [has expressions schemaUri] [the specified options]; otherwise, <c>false</c>.</returns>
-    public override bool HasExpressionSchema
-    {
-        get
-        {
-            using var _ = _syncSchema.ReaderLock();
-
-            return _schema is not null;
-        }
-    }
+    public override bool HasExpressionSchema => _schema is not null;
 
     /// <summary>
     /// Get or sets a value that indicates whether an extra comma at the end of a list of JSON values in an object or
@@ -114,11 +104,8 @@ public partial class JsonOptions : DocumentOptions
     };
 
 #if !NEWTONSOFT_SCHEMA
-    JsonSchema? _schema;
-
-    // JsonSchema.Net's SchemaRegistry.Global is not thread-safe.
-    // Serialize all FromFile/Build calls that touch the global registry.
-    static readonly ReaderWriterLockSlim _globalRegistryLock = new(LockRecursionPolicy.SupportsRecursion);
+    volatile JsonSchema? _schema;
+    static readonly Lock _registryLock = new();   // serializes writes to SchemaRegistry.Global; readers take no lock
 
     static readonly EvaluationOptions _evaluationOptions = new() {
         OutputFormat            = OutputFormat.Hierarchical,
@@ -126,39 +113,37 @@ public partial class JsonOptions : DocumentOptions
     };
 
     /// <summary>
-    /// Loads the schema from the specified URL.
+    /// Loads the schema from the specified file.
     /// </summary>
     /// <param name="schemaFilePath">The location of the schema file.</param>
     public void LoadSchema(string schemaFilePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(schemaFilePath);
 
-        using var _ = _syncSchema.WriterLock();
-        using var __ = _globalRegistryLock.WriterLock();
+        var exs = new Uri(Exs);
+        var schemaText = File.ReadAllText(schemaFilePath);
+        JsonElement root;
 
-        try
+        using (var doc = JsonDocument.Parse(schemaText))
         {
-            _schema = JsonSchema.FromFile(schemaFilePath);
+            if (!doc.RootElement.TryGetProperty("$id", out var idElement) ||
+                idElement.ValueKind != JsonValueKind.String ||
+                idElement.GetString() != Exs)
+                throw new ArgumentException($"The specified file path does not define the expected schema \"{Exs}\".", nameof(schemaFilePath));
+
+            root = doc.RootElement.Clone();
         }
-        catch (JsonSchemaException)
-        {
-            // Schema already registered in the global registry (e.g. multiple fixture instances in tests).
-            // Retrieve it by its $id URI from the registry.
-            var schemaText = File.ReadAllText(schemaFilePath);
-            using var doc = JsonDocument.Parse(schemaText);
-            if (doc.RootElement.TryGetProperty("$id", out var idElement))
-            {
-                var uri = new Uri(idElement.GetString()!);
-                _schema = SchemaRegistry.Global.Get(uri) as JsonSchema
-                            ?? throw new InvalidOperationException($"Schema with $id '{uri}' was reported as registered but could not be retrieved.");
-            }
-            else
-                throw;
-        }
+
+        JsonSchema? schema;
+
+        lock (_registryLock)
+            schema = SchemaRegistry.Global.Get(exs) as JsonSchema ?? JsonSchema.Build(root);
+
+        _schema = schema;
     }
 
     /// <summary>
-    /// Evaluates the specified jsonNode against the schema (by default the expressions schema).
+    /// Evaluates the specified JSON string against the schema (by default the expressions schema).
     /// </summary>
     /// <param name="json">The JSON text to validate.</param>
     /// <returns>Json.Schema.EvaluationResults.</returns>
@@ -166,39 +151,50 @@ public partial class JsonOptions : DocumentOptions
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
 
-        Validate(JsonNode.Parse(json) ?? throw new SchemaValidationErrorsException("Invalid JSON text."));
+        if (!MustValidate)
+            return;
+
+        using var doc = JsonDocument.Parse(json);
+        Validate(doc.RootElement);
     }
 
     /// <summary>
-    /// Evaluates the specified jsonNode against the schema (by default the expressions schema).
+    /// Evaluates the specified JsonNode against the schema (by default the expressions schema).
     /// </summary>
-    /// <param name="jsonNode">The jsonNode.</param>
+    /// <param name="node">The JsonNode.</param>
     /// <returns>Json.Schema.EvaluationResults.</returns>
-    public void Validate(JsonNode jsonNode)
+    public void Validate(JsonNode node)
     {
-        ArgumentNullException.ThrowIfNull(jsonNode);
+        ArgumentNullException.ThrowIfNull(node);
 
         if (!MustValidate)
             return;
 
-        EvaluationResults results;
+        // JsonSchema.Net v9 requires JsonElement, not JsonNode
+        using var doc = JsonDocument.Parse(node.ToJsonString());
+        Validate(doc.RootElement);
+    }
 
-        using (_syncSchema.ReaderLock())
-        using (_globalRegistryLock.ReaderLock())
-        {
-            if (_schema is null)
-                throw new InvalidOperationException("The schema is not loaded. Use JsonOptions.LoadSchema.");
+    /// <summary>
+    /// Evaluates the specified JsonElement against the schema (by default the expressions schema).
+    /// </summary>
+    /// <param name="element">The JsonElement.</param>
+    /// <returns>Json.Schema.EvaluationResults.</returns>
+    public void Validate(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Undefined)
+            throw new ArgumentException("The JSON element is undefined (default).", nameof(element));
 
-            // JsonSchema.Net v9 requires JsonElement, not JsonNode
-            var jsonText = jsonNode.ToJsonString();
-            var jsonElement = JsonDocument.Parse(jsonText).RootElement;
-            results = _schema.Evaluate(jsonElement, _evaluationOptions);
-        }
+        if (!MustValidate)
+            return;
+
+        var schema = _schema ?? throw new InvalidOperationException("The schema is not loaded. Use JsonOptions.LoadSchema.");
+        var results = schema.Evaluate(element, _evaluationOptions);
 
         if (results.IsValid)
             return;
 
-        var writer = new StringWriter();
+        using var writer = new StringWriter();
 
         writer.WriteLine($"The validation of the JSON/YAML against the schema \"{Exs}\" failed:\n");
         WriteResults(writer, results, 1);
@@ -219,7 +215,7 @@ public partial class JsonOptions : DocumentOptions
     }
 
 #else
-    JSchema? _schema;
+    volatile JSchema? _schema;
 
     /// <summary>
     /// Loads the schema from the specified URL.
@@ -234,8 +230,7 @@ public partial class JsonOptions : DocumentOptions
         using (var file = File.OpenText(schemaFilePath))
             schemaText = file.ReadToEnd();
 
-        using (_syncSchema.WriterLock())
-            _schema = JSchema.Parse(schemaText);
+        _schema = JSchema.Parse(schemaText);
     }
 
     /// <summary>
@@ -280,16 +275,14 @@ public partial class JsonOptions : DocumentOptions
         if (!MustValidate)
             return;
 
-        using (_syncSchema.WriterLock())
-        {
-            Debug.Assert(_schema is not null);
+        var schema = _schema ?? throw new InvalidOperationException("The schema is not loaded. Use JsonOptions.LoadSchema.");
 
-            JObject.Parse(json).IsValid(_schema, out IList<string>? messages);
-            if (messages.Count == 0)
-                return;
-
+        JObject
+            .Parse(json)
+            .IsValid(schema, out IList<string>? messages)
+            ;
+        if (messages.Count > 0)
             throw new SchemaValidationErrorsException($"The validation of the JSON/YAML against the schema \"{Exs}\" failed:\n  {string.Join("\n  ", messages)}\n");
-        }
     }
 #endif
 
@@ -334,7 +327,7 @@ public partial class JsonOptions : DocumentOptions
         => parent.Add(AddComments ? Comment($" {expression} ") : null);
 
     /// <summary>
-    /// Creates an <c>XComment</c> with the human readable name of the <paramref name="type" /> if comments are enabled.
+    /// Creates a comment with the human readable name of the <paramref name="type" /> if comments are enabled.
     /// The type must be non-basic type.
     /// </summary>
     /// <param name="type">The type.</param>

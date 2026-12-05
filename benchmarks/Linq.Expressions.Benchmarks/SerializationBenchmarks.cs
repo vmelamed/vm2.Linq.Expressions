@@ -66,16 +66,14 @@ public class SerializationBenchmarks
     public void Setup()
     {
         _xmlTransform = new ExpressionXmlTransform(
-            new XmlOptions
-            {
+            new XmlOptions {
                 Indent = false,
                 AddComments = false,
                 ValidateInputDocuments = ValidateInputDocuments,
             });
 
         _jsonTransform = new ExpressionJsonTransform(
-            new JsonOptions(EnsureValidationSchemas())
-            {
+            new JsonOptions(EnsureValidationSchemas()) {
                 Indent = false,
                 AddComments = false,
                 ValidateInputDocuments = ValidateInputDocuments,
@@ -126,14 +124,12 @@ public class SerializationBenchmarks
             var repoRoot = FindRepoRoot();
             var xmlSchemaPath = Path.Combine(repoRoot, "src", "Serialization.Xml", "Schema");
 
-            XmlOptions.SetSchemasLocations(
-                new Dictionary<string, string?>
-                {
+            XmlOptions.AddSchemas(
+                new Dictionary<string, string?> {
                     [XmlOptions.Ser] = Path.Combine(xmlSchemaPath, "Microsoft.Serialization.xsd"),
                     [XmlOptions.Dcs] = Path.Combine(xmlSchemaPath, "DataContract.xsd"),
                     [XmlOptions.Exs] = Path.Combine(xmlSchemaPath, "Linq.Expressions.Serialization.xsd"),
-                },
-                reset: false);
+                });
 
             _jsonSchemaPath = Path.Combine(repoRoot, "src", "Serialization.Json", "Schema", "Linq.Expressions.Serialization.json");
             return _jsonSchemaPath;
