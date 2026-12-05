@@ -106,10 +106,10 @@ public abstract class DocumentOptions
     /// Determines whether to validate input documents against the expressions schema.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    /// The expressions schema was not added — use the appropriate SetSchemaLocation method.
+    /// The expressions schema was not added — use XmlOptions.AddSchema(s)/ReplaceSchemas or JsonOptions.LoadSchema.
     /// </exception>
     public bool MustValidate
         => ValidateInputDocuments == ValidateExpressionDocuments.Always
-                ? HasExpressionSchema ? true : throw new InvalidOperationException("The expressions schema was not added — use the appropriate SetSchemaLocation or LoadSchema method.")
+                ? HasExpressionSchema ? true : throw new InvalidOperationException("The expressions schema was not added — use XmlOptions.AddSchema(s)/ReplaceSchemas or JsonOptions.LoadSchema.")
                 : ValidateInputDocuments == ValidateExpressionDocuments.IfSchemaPresent && HasExpressionSchema;
 }
