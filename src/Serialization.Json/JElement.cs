@@ -4,7 +4,7 @@
 namespace vm2.Linq.Expressions.Serialization.Json;
 
 /// <summary>
-/// struct JElement is a key-value pair, similar to <see cref="XElement"/>. The <paramref name="key"/> is the name of
+/// struct JElement is a key-value pair, similar to <c>XElement</c>. The <paramref name="key"/> is the name of
 /// the element in the parent JsonObject.
 /// </summary>
 /// <remarks>

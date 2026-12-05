@@ -65,36 +65,40 @@ public class SerializationBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _xmlTransform = new ExpressionXmlTransform(new XmlOptions
-        {
-            Indent = false,
-            AddComments = false,
-            ValidateInputDocuments = ValidateInputDocuments,
-        });
+        _xmlTransform = new ExpressionXmlTransform(
+            new XmlOptions
+            {
+                Indent = false,
+                AddComments = false,
+                ValidateInputDocuments = ValidateInputDocuments,
+            });
 
-        _jsonTransform = new ExpressionJsonTransform(new JsonOptions(EnsureValidationSchemas())
-        {
-            Indent = false,
-            AddComments = false,
-            ValidateInputDocuments = ValidateInputDocuments,
-        });
+        _jsonTransform = new ExpressionJsonTransform(
+            new JsonOptions(EnsureValidationSchemas())
+            {
+                Indent = false,
+                AddComments = false,
+                ValidateInputDocuments = ValidateInputDocuments,
+            });
 
         _expression = _cases[CaseName];
 
         // Precompute serialized payloads so deserialize benchmarks measure only deserialize cost.
-        var xmlSerializer = new ExpressionXmlTransform(new XmlOptions
-        {
-            Indent = false,
-            AddComments = false,
-            ValidateInputDocuments = ValidateExpressionDocuments.Never,
-        });
+        var xmlSerializer = new ExpressionXmlTransform(
+            new XmlOptions
+            {
+                Indent = false,
+                AddComments = false,
+                ValidateInputDocuments = ValidateExpressionDocuments.Never,
+            });
 
-        var jsonSerializer = new ExpressionJsonTransform(new JsonOptions
-        {
-            Indent = false,
-            AddComments = false,
-            ValidateInputDocuments = ValidateExpressionDocuments.Never,
-        });
+        var jsonSerializer = new ExpressionJsonTransform(
+            new JsonOptions
+            {
+                Indent = false,
+                AddComments = false,
+                ValidateInputDocuments = ValidateExpressionDocuments.Never,
+            });
 
         _xmlDoc = xmlSerializer.Transform(_expression);
         _jsonDoc = jsonSerializer.Transform(_expression);
