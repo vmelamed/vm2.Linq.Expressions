@@ -334,7 +334,7 @@ public partial class JsonOptions : DocumentOptions
         => parent.Add(AddComments ? Comment($" {expression} ") : null);
 
     /// <summary>
-    /// Creates an <see cref="XComment" /> with the human readable name of the <paramref name="type" /> if comments are enabled.
+    /// Creates an <c>XComment</c> with the human readable name of the <paramref name="type" /> if comments are enabled.
     /// The type must be non-basic type.
     /// </summary>
     /// <param name="type">The type.</param>
