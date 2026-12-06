@@ -1,5 +1,24 @@
 # Changelog
 
+## v4.0.0-preview.1 - 2026-12-06
+
+### Added
+
+- **BREAKING:** replace reader-writer locks with simple `Lock` and copy-on-write schema snapshots for better synchronization and performance
+
+### Fixed
+
+- change AutoMerge.yaml `on:` from `pull_request_target` to `pull_request`
+- get schemas that might be already loaded from the existing schema set
+
+### Internal
+
+- consolidate the usings.cs files
+
+### deps
+
+- update JsonSchema.Net
+
 ## v3.0.4-preview.1 - 2026-12-01
 
 ### Internal
