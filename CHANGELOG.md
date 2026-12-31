@@ -1,5 +1,10 @@
 # Changelog
 
+## v4.0.0-preview.4 - 2026-12-31
+
+### Internal
+
+DevOps changes only.
 ## v4.0.0-preview.3 - 2026-12-20
 
 ### Internal
